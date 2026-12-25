@@ -1,0 +1,64 @@
+{
+ "_source": "Keys and segment times only, copied from a real iris.5.glimpse receipt. No text, ids or video.",
+ "keys": [
+  "caption_file",
+  "completed_at",
+  "confidence",
+  "created_at",
+  "error",
+  "id",
+  "language",
+  "metadata",
+  "model",
+  "object",
+  "segments",
+  "sign_language",
+  "started_at",
+  "status",
+  "text",
+  "usage"
+ ],
+ "usage_keys": [
+  "input_seconds"
+ ],
+ "segment_keys": [
+  "end",
+  "id",
+  "start",
+  "text"
+ ],
+ "segment_times": [
+  [
+   0.3,
+   1.201
+  ],
+  [
+   1.502,
+   5.072
+  ],
+  [
+   5.772,
+   9.343
+  ],
+  [
+   12.98,
+   15.616
+  ],
+  [
+   15.782,
+   16.817
+  ],
+  [
+   21.889,
+   35.335
+  ],
+  [
+   37.905,
+   39.473
+  ],
+  [
+   41.208,
+   43.71
+  ]
+ ]
+}

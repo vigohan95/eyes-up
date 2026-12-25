@@ -1,0 +1,17 @@
+{
+ "title": "The water cycle",
+ "note": "Script for the demo lesson. Signed by a Sign-Speak avatar (slg.3.md), so no real person is filmed. The 5-second pause after condensation is where the teacher points at the board diagram.",
+ "segments": [
+  { "start": 0.0, "end": 3.0, "text": "Today we learn about the water cycle." },
+  { "start": 3.5, "end": 8.0, "text": "The sun heats water in oceans, lakes, and rivers." },
+  { "start": 8.5, "end": 15.0, "text": "The water turns into vapor and rises into the air. This is called evaporation." },
+  { "start": 15.5, "end": 19.0, "text": "High in the sky, the air is cold." },
+  { "start": 19.5, "end": 28.0, "text": "The vapor cools and becomes tiny drops of water. The drops come together and make clouds. This is called condensation." },
+  { "start": 33.0, "end": 40.0, "text": "When the drops get heavy, they fall as rain or snow. This is called precipitation." },
+  { "start": 40.5, "end": 47.0, "text": "The water flows into rivers and goes back to the ocean. This is called collection." },
+  { "start": 47.5, "end": 53.0, "text": "Then the sun heats the water again, and the cycle starts over." },
+  { "start": 53.5, "end": 61.0, "text": "Remember the four steps: evaporation, condensation, precipitation, collection." },
+  { "start": 61.5, "end": 66.0, "text": "Plants help too. Their leaves give water back to the air." },
+  { "start": 66.5, "end": 71.0, "text": "Next class, we will draw the water cycle together." }
+ ]
+}

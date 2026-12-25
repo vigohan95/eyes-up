@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eyes Up: lesson notes</title>
+<style>
+  [hidden] { display: none !important; }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; padding: 16px 16px 6px; }
+  h2 { margin: 12px 0 6px; font-size: 18px; }
+  video { width: 100%; background: #111; aspect-ratio: 16 / 9; border-radius: 8px; }
+  video:not([hidden]) { display: block; }
+  section, select, input { min-width: 0; max-width: 100%; }
+  label { min-width: 0; }
+  #clock { font-variant-numeric: tabular-nums; font-size: 20px; }
+  button, select, input { font: inherit; }
+  button { padding: 8px 14px; cursor: pointer; border: 1px solid #b4c3d6; border-radius: 6px; background: #fff; color: #143652; }
+  button:hover { background: #edf5fd; }
+  button:disabled { cursor: default; opacity: .55; }
+  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #1a56db; outline-offset: 2px; }
+  #record-question, #finish { background: #14548b; color: white; border-color: transparent; }
+  #record-status { color: #143652; font-weight: 600; }
+  #record-status:empty, #storage:empty { display: none; }
+  #remaining { font-variant-numeric: tabular-nums; font-weight: 700; color: #92241f; }
+  #questions li { border-color: #14548b; cursor: default; background: #f2f7fc; margin-top: 0; }
+  #questions li button { font-size: 15px; padding: 5px 10px; }
+  #delete-all { font-size: 14px; padding: 5px 12px; color: #8c1d18; border-color: #c99490; }
+  #storage { color: #70400d; }
+  #confused { background: #b3261e; color: #fff; border: 0; border-radius: 6px; }
+  kbd { font: 600 12px ui-monospace, Consolas, monospace; border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; margin-left: 4px; }
+  /* Seen at the edge of vision, so a key press is confirmed without looking away from the signer. The mark comes last and is a
+     double ring: it has to show during a slow replay too, and be told from it by shape, not by red against orange. */
+  #player.slow { box-shadow: 0 0 0 5px #c77700; }
+  #player.marked { box-shadow: 0 0 0 3px #fff, 0 0 0 9px #b3261e; }
+  #slow-note { font-weight: 600; color: #70400d; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 6px 0; }
+  .statusline { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 2px 0; }
+  #status { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; margin: 0; padding: 4px 8px; background: #f1f3f4; border-radius: 4px; }
+  #index-save { white-space: nowrap; }
+  #status.warn { background: #fde7e7; color: #8c1d18; }
+  .privacy, #record-hint { color: #555; font-size: 14px; margin: 2px 0 3px; }
+  ol { list-style: none; padding: 0; margin: 0; }
+  li { padding: 6px 8px; border-left: 4px solid transparent; cursor: pointer; }
+  li:hover, li:focus { background: #eef; outline: none; }
+  li:focus-visible { outline: 2px solid #1a56db; }
+  li .t { font-variant-numeric: tabular-nums; color: #555; margin-right: 8px; }
+  li.gap { border-left-color: #c77700; background: repeating-linear-gradient(45deg, #fff6e5, #fff6e5 8px, #fff 8px, #fff 16px); }
+  li.gap.short { background: none; border-left-color: #c5cad1; color: #595959; font-size: 14px; line-height: 1.3; padding: 4px 8px; }
+  li.gap.short.now { border-left-color: #1a56db; }
+  li.now { border-left-color: #1a56db; }
+  #notes li { border-left-color: #b3261e; }
+  #hits li { border-left-color: #1a56db; }
+  #add[open] { flex: 1 0 100%; }
+  #add summary { cursor: pointer; color: #143652; }
+  #add summary:focus-visible { outline: 3px solid #1a56db; outline-offset: 2px; }
+  #add .bar { margin: 6px 0 0; }
+  #add p { font-size: 14px; color: #555; margin: 6px 0 0; }
+  .mine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
+  .mine h2 { margin: 2px 0 4px; }
+  .mine .empty { color: #595959; font-size: 14px; margin: 0; }
+  #index-help { color: #555; font-size: 14px; margin: 0 0 8px; }
+  #q { width: 100%; box-sizing: border-box; padding: 6px 8px; }
+  #timeline { position: relative; }
+  /* Side by side, the index scrolls on its own so following it never pushes the video off screen. */
+  @media (min-width: 801px) and (min-height: 640px) {
+    section + section { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow-y: auto; }
+    #hits { max-height: 30vh; overflow-y: auto; flex: none; }
+    #timeline { overflow-y: auto; min-height: 160px; }
+    /* On a wide, short window the video gets narrower and stays 16:9, centred, so the buttons and a new note stay on screen with it. */
+    video { width: min(100%, max(427px, calc((100vh - 300px) * 16 / 9))); margin: 0 auto; }
+    /* Setting up a lesson is a one-off; while that panel is open the video gives up the height the panel takes. */
+    section:has(#add[open]) video { width: min(100%, max(360px, calc((100vh - 430px) * 16 / 9))); }
+  }
+  @media print {
+    section + section { position: static; max-height: none; overflow: visible; }
+    #hits, #timeline { max-height: none; overflow: visible; }
+  }
+  @media (max-width: 800px) { body, .mine { grid-template-columns: minmax(0, 1fr); } body { padding: 10px; } .mine { gap: 10px 16px; } }
+</style>
+</head>
+<body>
+<section>
+  <div class="bar">
+    <label>Lesson <select id="lesson"></select></label>
+    <!-- Setting up a lesson happens once; while watching, the video, the buttons and the new note must share one screen. -->
+    <details id="add">
+      <summary>Add your own lesson video</summary>
+      <div class="bar">
+        <label>Open a lesson video <input type="file" id="pick" accept="video/*"></label>
+        <label>Attach its index (.json) <input type="file" id="receipt" accept="application/json,.json"></label>
+      </div>
+      <div class="bar" id="make-index" hidden>
+        <label><input type="checkbox" id="index-ok"> The signer in this video agreed to send it to Sign-Speak</label>
+        <button id="make-index-go" type="button" aria-describedby="index-note" disabled>Make an index with Sign-Speak</button>
+      </div>
+      <p id="index-note" hidden>Sends this one video to Sign-Speak through the helper on this computer. The helper deletes the upload when the index comes back; Sign-Speak may keep a copy for up to 14 days.</p>
+    </details>
+  </div>
+  <!-- The save link sits outside the folded panel: an index that was paid for must be offered even after the panel is closed. -->
+  <div class="statusline">
+    <p id="status" role="status"></p>
+    <a id="index-save" hidden>Save this index (.json)</a>
+  </div>
+  <video id="player" aria-label="Original lesson" controls playsinline></video>
+  <video id="camera" aria-label="Camera preview" hidden autoplay muted playsinline></video>
+  <video id="question-player" aria-label="Recorded question" hidden controls playsinline></video>
+  <div class="bar">
+    <span id="clock">0:00.0</span>
+    <button id="confused" type="button" aria-keyshortcuts="M" title="Press M while you watch: marks this moment without looking down">I didn't get this <kbd>M</kbd></button>
+    <button id="slow" type="button" aria-keyshortcuts="S" title="Press S: replays only this stretch at half speed, then stops" disabled>Replay slowly <kbd>S</kbd></button>
+    <button id="record-question" type="button" aria-describedby="record-hint" disabled>Sign a question</button>
+    <span id="remaining" hidden></span>
+    <button id="finish" type="button" hidden>Stop and save</button>
+    <button id="discard" type="button" hidden>Discard</button>
+    <button id="back" type="button" hidden>Back to lesson</button>
+    <!-- Last in the row, so the buttons stay put when it appears. -->
+    <span id="slow-note" role="status" hidden></span>
+  </div>
+  <div id="record-status" role="status"></div>
+  <div class="mine">
+    <div>
+      <h2>My notes</h2>
+      <ol id="notes" aria-live="polite"></ol>
+      <p class="empty" id="notes-empty">Nothing yet.</p>
+    </div>
+    <div>
+      <h2>My signed questions</h2>
+      <ol id="questions" aria-live="polite"></ol>
+      <p class="empty" id="questions-empty">Nothing yet.</p>
+    </div>
+  </div>
+  <p id="record-hint">Signing pauses the lesson and starts the camera. Video only. It saves after 60 seconds. Leaving the tab cancels recording. No uploads.</p>
+  <p class="privacy" id="retention">Notes and signed questions stay on this device in this browser until you delete them or the browser clears site data.
+    <span id="upload-note">Videos are never uploaded from this copy of the page.</span> Reopen the same lesson file to see your notes and questions again. A clip you save as a file is an ordinary file; deleting here does not remove it.</p>
+  <button id="delete-all" type="button">Delete all notes and questions for all lessons</button>
+  <!-- Single-letter keys get in the way of a screen reader, a braille display or voice control. -->
+  <p class="privacy"><label><input type="checkbox" id="keys" checked> Keyboard shortcuts: M marks the moment, S replays this stretch slowly</label></p>
+  <p id="storage" role="status"></p>
+</section>
+<section>
+  <h2>Find a word</h2>
+  <input id="q" type="search" placeholder="e.g. rain" aria-label="Search this lesson's captions">
+  <ol id="hits"></ol>
+  <p><a id="vtt-captions" download="captions.vtt" href="#">Download captions (.vtt)</a> · <a id="vtt-marks" download="marks.vtt" href="#">Download my marks (.vtt)</a></p>
+  <h2>Lesson index</h2>
+  <p id="index-help">Captions are an index, not the teacher. Stretches with no captions are marked, never filled in. Click any row to rewatch the original, then press S to see just that stretch again at half speed.</p>
+  <ol id="timeline"></ol>
+</section>
+<script src="gaps.js"></script>
+<script src="lessons.js"></script>
+<script src="notebook.js"></script>
+<script src="recorder.js"></script>
+<script src="questions.js"></script>
+<script src="demo-receipts.js"></script>
+<script src="demo/water-cycle-receipt.js"></script>
+<script src="translate.js"></script>
+<script>
+  const G = window.GapJump;
+  const L = window.Lessons;
+  const $ = (id) => document.getElementById(id);
+  const video = $('player');
+  const lib = L.create();
+  const notebook = Notebook.create();
+  const changes = window.BroadcastChannel && new BroadcastChannel('iris5-lesson-notes');
+  let deleting = false;
+  let clearSeq = 0;
+  lib.add({ id: 'demo-weather', title: 'Weather signs (simulated)', src: 'demo/weather.webm', receipt: window.DEMO_RECEIPTS.weather });
+  lib.add({ id: 'demo-numbers', title: 'Numbers 1-10 (simulated)', src: 'demo/numbers.webm', receipt: window.DEMO_RECEIPTS.numbers });
+  // A real index: its id is the hash of the bundled video, the same id the page gives that file when opened.
+  const water = window.DEMO_RECEIPTS.water;
+  if (water) lib.add({ id: water.metadata.lesson_id, title: 'The water cycle (Sign-Speak avatar, real index)', src: 'demo/water-cycle.mp4', receipt: water });
+  let current = null;
+  const vttUrls = {};
+  // Every async step checks these on return; anything newer means its answer is stale.
+  let selectSeq = 0;
+  let pickSeq = 0;
+  let receiptSeq = 0;
+  let opening = 0;
+  // Recording or watching a question, or jumping back from one, is no longer the slow replay.
+  const questions = setupQuestions(video, () => lib.get(current), notebook, () => { endSlow(); lastJump = null; });
+  // Only opened files can be sent; the bundled demos already have their index.
+  const files = new Map();
+  let indexing = false;
+  // Consent is per video: ticking it for one lesson must not carry over to the next.
+  const consented = new Set();
+  // Paid indexes per lesson, so finishing a second one never drops the first.
+  const made = new Map();
+  // Served by proxy.js the helper may be there; opened as a file or from a plain web host it isn't.
+  const helper = /^https?:$/.test(window.location?.protocol || '');
+  // Asked once when the page loads; no answer in 3 seconds counts as no helper. The button, and the privacy line that mentions it, show only after the helper answers that it has a key, so a copy with no helper never points at a button it doesn't have.
+  if (helper) fetch('api/status', { signal: AbortSignal.timeout(3000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((s) => {
+    $('index-note').hidden = false;
+    if (s?.has_key === true) {
+      $('make-index').hidden = false;
+      $('upload-note').textContent = 'Videos are never uploaded unless you press Make an index, which sends only that video to Sign-Speak.';
+    } else if (s?.has_key === false) $('index-note').textContent = 'The helper was started without a Sign-Speak key, so it cannot make a new index. The bundled lessons and saved index files still work. To index your own video, stop the helper and start it again with SIGNSPEAK_API_KEY set.';
+    // A plain web host serves the page with no helper behind it: nothing there can reach Sign-Speak.
+    else $('index-note').textContent = 'This copy of the page is running without the local helper, so it cannot send a video to Sign-Speak or make a new index. The bundled lessons work right away, and you can still open your own video with a saved index file; both stay on this device. To index your own video, run the helper on your own computer with your Sign-Speak key.';
+  });
+
+  function item(start, text, jumpTo, cls, end) {
+    const li = document.createElement('li');
+    li.tabIndex = 0;
+    li.dataset.jump = jumpTo;
+    if (cls) li.className = cls;
+    if (end !== undefined) li.dataset.end = end;
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = G.fmt(start);
+    li.append(t, text);
+    return li;
+  }
+
+  function renderLessons() {
+    $('lesson').replaceChildren(...lib.list().map((l) => new Option(l.title, l.id, false, l.id === current)));
+  }
+
+  function renderStatus(message, warn) {
+    const l = lib.get(current);
+    $('status').textContent = message || l.status;
+    $('status').classList.toggle('warn', Boolean(warn));
+  }
+
+  // Most stretches under this are the space between signs; they stay clickable but must not drown out the long ones.
+  const SHORT_GAP = 4;
+
+  let following = null;
+
+  function renderTimeline() {
+    // New rows (another lesson, a new index, a video that failed): a stretch taken from the old ones means nothing now.
+    endSlow();
+    lastJump = null;
+    following = null;
+    $('timeline').scrollTop = 0;
+    $('timeline').replaceChildren(...lib.get(current).timeline.map((r) => {
+      const short = r.kind === 'gap' && Math.round(r.length * 10) < SHORT_GAP * 10;
+      const li = short ? item(r.start, `No captions for ${r.length.toFixed(1)} s`, r.jumpTo, 'gap short') : item(r.start, r.text, r.jumpTo, r.kind);
+      li.dataset.start = r.start;
+      li.dataset.end = r.end;
+      return li;
+    }));
+  }
+
+  function renderNotes() {
+    const l = lib.get(current);
+    $('confused').disabled = !l.loaded || deleting;
+    $('slow').disabled = video.readyState < 1 || Boolean(video.error);
+    questions.update(!l.loaded || deleting || opening);
+    $('notes').replaceChildren(...l.notes.map((n) => item(n.at, n.label, n.jumpTo, '', l.timeline.find((r) => r.id === n.rowId)?.end)));
+    $('notes-empty').hidden = l.notes.length > 0;
+  }
+
+  // Anchors stay as first recorded, so a wrong index of the same length can't use them up.
+  function restoreAnchors(l) {
+    if (!l.anchors || !l.receipt || !Number.isFinite(l.duration)) return;
+    l.notes = l.anchors.map((note) => Notebook.restoreNote(note, l.timeline));
+  }
+
+  async function restore(l) {
+    if (l.loaded || l.loading) return;
+    const before = clearSeq;
+    l.loading = true;
+    try {
+      const entries = await notebook.read(l.id);
+      if (before !== clearSeq) return;
+      l.anchors = entries.filter((e) => e.note).map((e) => e.note);
+      l.notes = l.anchors.map((note) => G.timeNote(note.at));
+      restoreAnchors(l);
+      l.questions = entries.filter((e) => e.clip);
+    } catch {
+      if (before !== clearSeq) return;
+      $('storage').textContent = 'Could not open local storage. New notes and questions may be lost on reload.';
+    }
+    l.loading = false;
+    l.loaded = true;
+    if (current === l.id) {
+      questions.render();
+      renderNotes();
+      renderVtt();
+    }
+  }
+
+  function renderHits() {
+    const hits = L.search(lib.get(current).timeline, $('q').value);
+    $('hits').replaceChildren(...hits.map((r) => item(r.start, r.text, r.jumpTo, '', r.end)));
+  }
+
+  function renderVtt() {
+    const l = lib.get(current);
+    const base = l.title.replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '');
+    for (const [kind, make] of [['captions', L.captionsVTT], ['marks', L.marksVTT]]) {
+      if (vttUrls[kind]) URL.revokeObjectURL(vttUrls[kind]);
+      vttUrls[kind] = URL.createObjectURL(new Blob([make(l)], { type: 'text/vtt' }));
+      $(`vtt-${kind}`).href = vttUrls[kind];
+      $(`vtt-${kind}`).download = `${base}-${kind}.vtt`;
+    }
+  }
+
+  function renderIndexButton() {
+    $('index-ok').checked = consented.has(current);
+    $('make-index-go').disabled = indexing || Boolean(opening) || !consented.has(current) || !files.has(current);
+    const save = $('index-save');
+    const m = made.get(current);
+    save.hidden = !m;
+    if (m) { save.href = m.url; save.download = m.name; }
+  }
+
+  function renderAll(message, warn) {
+    renderIndexButton();
+    renderLessons();
+    renderStatus(message, warn);
+    renderTimeline();
+    renderNotes();
+    renderHits();
+    renderVtt();
+  }
+
+  // The stretch last jumped to, and the slow replay running over it (with the speed to go back to).
+  let lastJump = null;
+  let slow = null;
+
+  function endSlow() {
+    if (!slow) return;
+    video.playbackRate = slow.rate;
+    slow = null;
+    video.classList.remove('slow');
+    $('slow-note').hidden = true;
+  }
+
+  function select(id) {
+    questions.reset();
+    selectSeq++;
+    current = id;
+    const l = lib.get(id);
+    video.dataset.lesson = id;
+    if (Number.isNaN(l.duration)) {
+      // A lesson whose video failed gets checked again from scratch when it loads.
+      l.duration = null;
+      if (l.bundled && !l.receipt) lib.attachReceipt(id, l.bundled, { waitForDuration: true });
+      if (video.getAttribute('src') === l.src) video.load();
+    }
+    if (video.getAttribute('src') !== l.src) video.src = l.src;
+    questions.render();
+    renderAll();
+    restore(l);
+  }
+
+  let readingUntil = 0;
+
+  // Scrolls only the index box, and only when the row changes. A student moving around in the index keeps their place
+  // for a few seconds; jumping from it hands the index back to the lesson.
+  function follow(li) {
+    if (li === following) return;
+    const box = $('timeline');
+    // Not recorded as followed while the student is reading, so the row is caught up once they stop.
+    if (li && Date.now() < readingUntil) return;
+    following = li;
+    if (!li) return;
+    const below = li.offsetTop + li.offsetHeight + 40 - box.clientHeight;
+    if (li.offsetTop < box.scrollTop) box.scrollTop = Math.max(0, li.offsetTop - 40);
+    else if (below > box.scrollTop) box.scrollTop = below;
+  }
+
+  function tick() {
+    const t = video.currentTime;
+    $('clock').textContent = G.fmt(t);
+    if (slow && t >= slow.to) {
+      video.pause();
+      endSlow();
+    }
+    let now = null;
+    for (const li of $('timeline').children) {
+      const on = +li.dataset.start <= t && t < +li.dataset.end;
+      li.classList.toggle('now', on);
+      if (on) now ??= li;
+    }
+    follow(now);
+  }
+
+  for (const type of ['pointermove', 'wheel', 'touchmove', 'focusin', 'keydown']) {
+    $('timeline').addEventListener(type, (e) => { if (e.key !== 'Enter' && e.key !== ' ') readingUntil = Date.now() + 6000; }, { passive: true });
+  }
+  $('timeline').addEventListener('click', () => { readingUntil = 0; });
+  for (const id of ['timeline', 'notes', 'hits']) {
+    G.bindJumps($(id), video, (t, el) => {
+      // A plain click is a plain replay, even in the middle of a slow one.
+      endSlow();
+      lastJump = el.dataset.end ? { from: t, to: +el.dataset.end } : null;
+      tick();
+    });
+    $(id).addEventListener('keydown', (e) => {
+      if ((e.key !== 'Enter' && e.key !== ' ') || !e.target.dataset.jump) return;
+      // Space would otherwise scroll the page.
+      e.preventDefault();
+      e.target.click();
+    });
+  }
+
+  // Choosing a lesson by hand cancels a video still being opened, and its late success or failure.
+  $('lesson').addEventListener('change', (e) => {
+    pickSeq++;
+    opening = 0;
+    // Otherwise picking the same file again fires no change event.
+    $('pick').value = '';
+    select(e.target.value);
+  });
+  $('q').addEventListener('input', renderHits);
+  $('slow').addEventListener('click', () => {
+    // During a signed question the lesson is hidden and must stay where it was.
+    if (video.hidden) return;
+    const s = G.stretchAt(lib.get(current).timeline, video.currentTime, lastJump);
+    if (!s) return;
+    endSlow();
+    lastJump = s;
+    slow = { ...s, rate: video.playbackRate };
+    video.playbackRate = G.SLOW;
+    video.classList.add('slow');
+    $('slow-note').textContent = `Half speed, ${G.fmt(s.from)}–${G.fmt(s.to)}`;
+    $('slow-note').hidden = false;
+    G.jump(video, s.from);
+  });
+  // Dragging the bar out of the stretch, or picking a speed by hand, is the student taking over.
+  video.addEventListener('seeking', () => { if (slow && (video.currentTime < slow.from - 0.05 || video.currentTime > slow.to)) endSlow(); });
+  video.addEventListener('ratechange', () => { if (slow && video.playbackRate !== G.SLOW) { slow.rate = video.playbackRate; endSlow(); } });
+  video.addEventListener('ended', endSlow);
+  document.addEventListener('keydown', (e) => {
+    if (!$('keys').checked || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.isComposing || e.repeat) return;
+    // In the search box and the lesson menu a letter is a letter. The shortcuts box keeps focus after a mouse click on it.
+    if (e.target.closest?.('input:not([type=checkbox]), select, textarea, [contenteditable]')) return;
+    const id = { m: 'confused', s: 'slow' }[e.key?.toLowerCase()];
+    if (!id || $(id).disabled || video.hidden) return;
+    e.preventDefault();
+    $(id).click();
+  });
+  $('keys').addEventListener('change', (e) => {
+    for (const [id, k] of [['confused', 'M'], ['slow', 'S']]) {
+      $(id).querySelector('kbd').hidden = !e.target.checked;
+      // A screen reader would still announce keys that no longer do anything.
+      if (e.target.checked) $(id).setAttribute('aria-keyshortcuts', k); else $(id).removeAttribute('aria-keyshortcuts');
+    }
+  });
+  let flash;
+  $('confused').addEventListener('click', () => {
+    video.classList.add('marked');
+    clearTimeout(flash);
+    flash = setTimeout(() => video.classList.remove('marked'), 700);
+    const l = lib.get(current);
+    const note = lib.mark(current, video.currentTime);
+    (l.anchors ??= l.notes.slice(0, -1)).push(note);
+    notebook.add({ lessonId: current, note }).catch((err) => {
+      $('storage').textContent = Notebook.isStale(err)
+        ? 'Notes and questions were deleted in another tab.'
+        : 'A note could not be saved. Download your marks before leaving.';
+    });
+    renderNotes();
+    renderVtt();
+  });
+  function clearPage(message, loaded = true) {
+    clearSeq++;
+    questions.reset();
+    for (const l of lib.list()) {
+      l.anchors = null;
+      l.notes = [];
+      l.questions = [];
+      l.loading = false;
+      l.loaded = loaded;
+    }
+    $('storage').textContent = message;
+    questions.render();
+    renderNotes();
+    renderVtt();
+  }
+
+  if (changes) changes.onmessage = (event) => {
+    if (!notebook.heard(event.data?.cleared)) return;
+    // Stay locked until this tab has read storage itself; it may still be opening.
+    clearPage('Notes and questions were deleted in another tab.', false);
+    restore(lib.get(current));
+  };
+
+  $('delete-all').addEventListener('click', async () => {
+    deleting = true;
+    $('delete-all').disabled = true;
+    clearPage('Deleting notes and questions…');
+    try {
+      const epoch = await notebook.clear();
+      changes?.postMessage({ cleared: epoch });
+      $('storage').textContent = 'Deleted notes and questions for all lessons.';
+    } catch {
+      $('storage').textContent = 'Cleared this tab only. To remove any saved copies, clear site data in your browser settings.';
+    }
+    deleting = false;
+    $('delete-all').disabled = false;
+    renderNotes();
+  });
+  $('pick').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const mine = ++pickSeq;
+    const sel = selectSeq;
+    opening = mine;
+    renderIndexButton();
+    questions.reset();
+    renderNotes();
+    renderStatus(`Opening ${f.name}…`);
+    let id = null;
+    try { id = await L.fileKey(f); } catch { id = null; }
+    if (mine !== pickSeq) return;
+    opening = 0;
+    renderIndexButton();
+    e.target.value = '';
+    renderNotes();
+    if (!id) return renderStatus(`Couldn't read ${f.name}.`, true);
+    if (sel !== selectSeq) return renderStatus();
+    const known = lib.list().find((l) => l.id === id);
+    files.set(id, f);
+    if (!known) lib.add({ id, title: f.name, src: URL.createObjectURL(f) });
+    else if (Number.isNaN(known.duration)) {
+      // The old address already failed to decode; picking the file again must load it again.
+      known.src = URL.createObjectURL(f);
+      known.duration = null;
+    }
+    e.target.value = '';
+    select(id);
+  });
+  $('receipt').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    // Until the new video has a key, "current" still means the old one.
+    const busy = 'Wait for the video to finish opening, then attach its index.';
+    if (opening) return renderStatus(busy, true);
+    // Reading is async; if the student switched videos meanwhile (even away and back), drop it.
+    const target = current;
+    const sel = selectSeq;
+    const mine = ++receiptSeq;
+    let r;
+    try { r = JSON.parse(await f.text()); } catch { r = undefined; }
+    if (mine !== receiptSeq) return;
+    if (opening) return renderStatus(busy, true);
+    if (sel !== selectSeq) return renderStatus('Index ignored: the video changed while it was loading. Attach it again.', true);
+    if (r === undefined) return renderStatus('That file is not valid JSON.', true);
+    const res = lib.attachReceipt(target, r, { waitForDuration: true });
+    // A refused index changes nothing, so a slow replay or the index scroll position is left where it was.
+    if (!res.ok) return renderStatus(res.reason, true);
+    restoreAnchors(lib.get(target));
+    renderAll();
+  });
+  function updateDuration(seconds) {
+    const l = lib.get(current);
+    const result = lib.setDuration(current, seconds);
+    restoreAnchors(l);
+    return result;
+  }
+  video.addEventListener('loadedmetadata', () => {
+    // Only the video the current lesson points at may report a length for it.
+    if (video.getAttribute('src') !== lib.get(current).src) return;
+    const res = updateDuration(video.duration);
+    renderAll(res.ok ? null : res.reason, !res.ok);
+  });
+  // A video that can't be decoded has no length, so any index on it can't be trusted.
+  video.addEventListener('error', () => {
+    if (video.getAttribute('src') !== lib.get(current).src) return;
+    const res = updateDuration(NaN);
+    renderAll(res.ok ? 'This video can\'t be played.' : res.reason, true);
+  });
+  $('index-ok').addEventListener('change', (e) => {
+    if (e.target.checked) consented.add(current);
+    else consented.delete(current);
+    renderIndexButton();
+  });
+  $('make-index-go').addEventListener('click', async () => {
+    const target = current;
+    const sel = selectSeq;
+    const l = lib.get(target);
+    indexing = true;
+    renderIndexButton();
+    // A running count, so a long wait doesn't look like a frozen page.
+    const asked = Date.now();
+    const waiting = () => { if (sel === selectSeq) renderStatus(`Making the index with Sign-Speak. Waited ${Math.round((Date.now() - asked) / 1000)} s; a long lesson takes a few minutes.`); };
+    waiting();
+    const count = setInterval(waiting, 1000);
+    let receipt;
+    let cleaned = true;
+    let reused = false;
+    try {
+      receipt = await Translate.requestIndex({ file: files.get(target), lessonId: target, onCleanup: (ok, again) => { cleaned = ok; reused = again; } });
+    } catch (err) {
+      clearInterval(count);
+      indexing = false;
+      renderIndexButton();
+      if (sel === selectSeq) renderStatus(err.message, true);
+      return;
+    }
+    clearInterval(count);
+    indexing = false;
+    // A generated index must name this video; length alone is only good enough for files the student attaches.
+    if (receipt?.metadata?.lesson_id !== target) {
+      renderIndexButton();
+      if (sel === selectSeq) renderStatus('Sign-Speak returned an index for a different video. Not attached.', true);
+      return;
+    }
+    // Indexes are paid for; keep a copy so a reload doesn't mean paying again.
+    if (made.has(target)) URL.revokeObjectURL(made.get(target).url);
+    made.set(target, {
+      url: URL.createObjectURL(new Blob([JSON.stringify(receipt)], { type: 'application/json' })),
+      name: `${l.title.replace(/\.[^.]+$/, '')}.index.json`,
+    });
+    const leftover = cleaned ? '' : ' The upload could not be deleted yet; the helper will retry when it restarts.';
+    if (sel !== selectSeq) {
+      renderIndexButton();
+      return renderStatus(`The index for ${l.title} is ready. Go back to that video and press Make an index again; the finished index is fetched, not made again.${leftover}`, !cleaned);
+    }
+    const res = lib.attachReceipt(target, receipt, { waitForDuration: true });
+    if (res.ok) restoreAnchors(lib.get(target));
+    // The save link is outside the status line, so the status says it is there and why it matters.
+    const how = reused
+      ? ' Sign-Speak already had the index for this video: nothing was uploaded and no new job was made.'
+      : ' Save it, and reopening this lesson never sends the video again.';
+    renderAll(res.ok ? `${lib.get(target).status}${how}${leftover}` : res.reason, !res.ok || !cleaned);
+  });
+  video.addEventListener('timeupdate', tick);
+  video.addEventListener('seeked', tick);
+
+  // Open on the lesson with the real index; the simulated ones are a click away.
+  select(water ? water.metadata.lesson_id : 'demo-weather');
+</script>
+</body>
+</html>

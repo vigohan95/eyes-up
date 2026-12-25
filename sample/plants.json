@@ -1,0 +1,12 @@
+{
+ "title": "What plants need",
+ "note": "Script for the lesson a student opens as their own video in the demo film. Signed by a Sign-Speak avatar (slg.3.md), so no real person is filmed.",
+ "sample": "plants-v1",
+ "avatar": "default-female",
+ "segments": [
+  { "start": 0.0, "end": 3.0, "text": "Today we learn about plants." },
+  { "start": 3.5, "end": 7.5, "text": "Plants need sunlight and water to grow." },
+  { "start": 8.0, "end": 12.5, "text": "The roots take in water from the soil." },
+  { "start": 13.0, "end": 18.5, "text": "The leaves use sunlight to make food for the plant." }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "title": "Student question at the missing caption",
+ "note": "Signed by a Sign-Speak avatar (slg.3.md, default-male) standing in for a student, so no real person is filmed. A different signer from the teacher so viewers don't mistake it for the lesson.",
+ "sample": "question-v1",
+ "avatar": "default-male",
+ "segments": [
+  { "start": 0.0, "end": 3.5, "text": "Why is the air cold high in the sky?" }
+ ]
+}
