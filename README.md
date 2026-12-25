@@ -18,9 +18,9 @@ The bundled water-cycle lesson went through `iris.5.glance` for real, and the in
 
 ## For judges: try it in two minutes
 
-No key, no camera and no account needed. The quickest way is https://vigohan95.github.io/eyes-up/ , the same page with the three bundled lessons. That copy has no helper behind it, so it can't make a new index, and it says so.
+No key, no camera and no account needed. The quickest way is the [online copy](https://vigohan95.github.io/eyes-up/), the same page with the three bundled lessons. It has no helper behind it, so it can't make a new index, and it says so.
 
-To run it yourself, with Node 20 or newer:
+To run it yourself, with Node 22 or newer:
 
 ```
 git clone https://github.com/vigohan95/eyes-up
@@ -75,9 +75,9 @@ The demo film uses the same avatar lesson. No real person was filmed.
 | The page through the helper, against a stand-in API | `node app/proxy-ui-check.mjs out/proxy-ui` | 36 checks pass |
 | Starting with no key | `node app/proxy.js`, then open the page | page loads, `/api/status` answers `{"has_key":false}`, the lesson plays |
 | The real index against the avatar's script | `node scripts/score-sample.cjs` | word error rate 33.6% (128 script words, 133 caption words) |
-| One real `iris.5.glance` run on the 73.5-second lesson | needs a key, so not repeatable from the zip | 14 segments back in 46.9 seconds end to end |
+| One real `iris.5.glance` run on the 73.5-second lesson | needs a key, so not repeatable without one | 14 segments back in 46.9 seconds end to end |
 
-I ran the first five on Windows with Node 24, from a fresh unzip with no key set. The unit tests, the scoring script and the no-key start were also run on Linux (Ubuntu under WSL, Node 22). The two browser suites have only been run on Windows. Nothing here was run on macOS.
+I ran the first five on Windows with Node 24, from a fresh copy with no key set. The unit tests and the scoring script were also run on Linux (Ubuntu under WSL, Node 22). The two browser suites have only been run on Windows. Nothing here was run on macOS.
 
 `score-sample.cjs` lists two script lines with under 30% caption cover. "High in the sky, the air is cold." never came back; that is the 5.6-second gap. "Plants help too" did come back, about 3 seconds late. The 33.6% is why the page shows gaps and does not smooth them over.
 
@@ -85,7 +85,7 @@ The first three need Node 22. The two browser suites drive headless Chrome over 
 
 ## What is where
 
-- `app/index.html` and the scripts next to it: the page
+- `app/index.html` and the scripts next to it: the page (`index.html` at the top only forwards to it)
 - `app/proxy.js`: the local helper
 - `app/demo/`: the bundled lessons; `water-cycle.mp4` with its real index, two simulated ones marked as such
 - `scripts/record-demo.mjs`: films the demo in headless Chrome (needs Node 22, Chrome and ffmpeg; set `CHROME` to its path off Windows)
