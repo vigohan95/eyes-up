@@ -92,7 +92,7 @@ try {
   const { root } = await send('DOM.getDocument');
   const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '#pick' });
   await send('DOM.setFileInputFiles', { nodeId, files: [path.join(here, 'demo', 'unindexed.webm')] });
-  await until(`document.getElementById('lesson').value.startsWith('file:') && document.getElementById('player').readyState >= 1`);
+  await until(`document.getElementById('lesson').value.startsWith('file:') && Number.isFinite(document.getElementById('player').duration)`, 30000);
   const lesson = await js(`document.getElementById('lesson').value`);
   const length = await js(`document.getElementById('player').duration`);
   script.duration = Math.round(length * 1000) / 1000;
