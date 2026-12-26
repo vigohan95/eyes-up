@@ -4,7 +4,7 @@
 
 **[Try it in your browser](https://vigohan95.github.io/eyes-up/).** No key, no camera, no account. It opens on a 73-second signed lesson with the index `iris.5.glance` returned for it.
 
-![The water-cycle lesson with its index: the first striped row is the 5.6 seconds where IRIS returned no captions, here being replayed at half speed](docs/eyes-up.jpg)
+![Nine seconds of the page. A click on the striped row, the 5.6 seconds where IRIS returned no captions, replays the original. M marks the moment and the video gets a red ring. S plays that stretch again at half speed.](docs/eyes-up.gif)
 
 In a signed class your eyes are the only way in. Look down to write and you miss what the teacher signs next. Eyes Up puts a timed index next to the lesson video, made by Sign-Speak IRIS 5, so you can keep watching and still find your way back:
 
@@ -75,7 +75,7 @@ The demo film uses the same avatar lesson. No real person was filmed.
 | What | How to run it | Result |
 | --- | --- | --- |
 | Logic: gaps, notes, lesson library, helper | `node --test --test-concurrency=1 "app/*.test.js"` | 174 of 174 pass |
-| The page, in headless Chrome | `node app/ui-check.mjs out/ui` | 130 checks pass |
+| The page, in headless Chrome | `node app/ui-check.mjs out/ui` | 133 checks pass |
 | The page through the helper, against a stand-in API | `node app/proxy-ui-check.mjs out/proxy-ui` | 36 checks pass |
 | Starting with no key | `node app/proxy.js`, then open the page | page loads, `/api/status` answers `{"has_key":false}`, the lesson plays |
 | The real index against the avatar's script | `node scripts/score-sample.cjs` | word error rate 33.6% (128 script words, 133 caption words) |
