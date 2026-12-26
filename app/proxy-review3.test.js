@@ -76,7 +76,7 @@ test('P1-5 start-up logs only known codes, never an upstream one', async () => {
   const lockPort = await new Promise((resolve) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); }); });
   let h;
   try {
-    h = await P.startHelper({ base: fake.base, key: KEY, root: __dirname, stateFile: tmpState(), port: 0, lockPort, log: (s) => lines.push(s), ...fast });
+    h = await P.startHelper({ base: fake.base, key: KEY, root: __dirname, stateFile: tmpState(), port: 0, lockPort, log: (s) => lines.push(s), sweep: true, ...fast });
     assert.ok(lines.length && lines.every((l) => !l.includes(echoed)), lines.join('\n'));
     assert.ok(lines.some((l) => l.includes('upstream_error')));
   } finally { await h?.close(); await fake.close(); }

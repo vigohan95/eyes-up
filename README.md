@@ -8,7 +8,7 @@ In a signed class your eyes are the only way in. Look down to write and you miss
 
 - **I didn't get this** marks the moment. No typing. Press **M** and you don't look for the button either; the video gets a red ring so you know it landed.
 - **Sign a question** records you asking in sign and ties the clip to that moment. **Save clip** gives you the file, named after the lesson and the time, to send to a teacher or a classmate.
-- **Find a word** jumps to every place the teacher signed it.
+- **Find a word** jumps to every caption in the lesson that has it. A sentence IRIS missed can't be found this way; that is what the marked gaps are for.
 - Where IRIS returned nothing, the index shows a marked gap. One click replays the original from just before it. Press **S** and only that stretch plays again at half speed, then stops. Captions here are an index, not the teacher.
 - The two keys can be switched off with a checkbox, for anyone whose screen reader or voice control uses single letters.
 
@@ -54,6 +54,8 @@ Then open **Add your own lesson video**, choose the file, tick that the signer a
 
 `IRIS5_PORT` changes the port; use it if 8787 is taken. With a key set, `IRIS5_LOG=requests.log` writes one line for each index request from the page and each call the helper makes to Sign-Speak for it: who asked whom, method, path, status. No headers and no bodies.
 
+When it starts, the helper deletes only uploads it made itself and could not delete last time. It leaves everything else under your key alone. If a reply was lost mid-upload and you want every input file under the key removed, start it once with `IRIS5_SWEEP=all`; that does delete other projects' input files on the same key.
+
 ## How it uses Sign-Speak
 
 The page never sees the API key. It talks only to the helper on 127.0.0.1, and the helper talks to Sign-Speak:
@@ -70,7 +72,7 @@ The demo film uses the same avatar lesson. No real person was filmed.
 
 | What | How to run it | Result |
 | --- | --- | --- |
-| Logic: gaps, notes, lesson library, helper | `node --test --test-concurrency=1 "app/*.test.js"` | 173 of 173 pass |
+| Logic: gaps, notes, lesson library, helper | `node --test --test-concurrency=1 "app/*.test.js"` | 174 of 174 pass |
 | The page, in headless Chrome | `node app/ui-check.mjs out/ui` | 130 checks pass |
 | The page through the helper, against a stand-in API | `node app/proxy-ui-check.mjs out/proxy-ui` | 36 checks pass |
 | Starting with no key | `node app/proxy.js`, then open the page | page loads, `/api/status` answers `{"has_key":false}`, the lesson plays |

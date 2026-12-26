@@ -317,10 +317,10 @@ async function translate(opts) {
   return { receipt, fileDeleted };
 }
 
-// Deletes uploads written down earlier, then (sweep) every upload this key still holds.
+// Deletes uploads written down earlier, then (sweep) every upload this key still holds, whoever made it.
 // Each found upload is written down before its delete, so a failed delete is never forgotten.
 async function cleanup(opts) {
-  const { base, key, sweep = true } = opts;
+  const { base, key, sweep = false } = opts;
   const st = store(opts.stateFile);
   const call = client(opts);
   const owner = ownerOf(key);
@@ -354,7 +354,7 @@ async function cleanup(opts) {
 }
 
 async function retryPending(opts) {
-  return (await cleanup({ sweep: false, ...opts })).left;
+  return (await cleanup(opts)).left;
 }
 
 function configFromEnv(env) {
@@ -497,13 +497,14 @@ function holdLock(lockPort) {
 const OWN_CODES = new Set(['network', 'timeout', 'cannot_check', 'state', 'bad_upstream']);
 const safeCode = (e) => (e instanceof ProxyError && OWN_CODES.has(e.code) ? e.code : 'upstream_error');
 
-async function startHelper({ base = API, key, root = __dirname, stateFile, port = 8787, lockPort = LOCK_PORT, log = console.error, ...rest }) {
+async function startHelper({ base = API, key, root = __dirname, stateFile, port = 8787, lockPort = LOCK_PORT, log = console.error, sweep = false, ...rest }) {
   const lock = await holdLock(lockPort);
   const opts = { ...rest, base, key, root, stateFile };
-  // Clean up before taking requests, so the sweep can't delete an upload a new request is using.
+  // Clean up before taking requests, so it can't delete an upload a new request is using.
+  // The key may belong to other projects too: only uploads this helper wrote down go, unless the owner asked for a sweep.
   let result = { complete: false, left: [] };
   try {
-    result = await cleanup(opts);
+    result = await cleanup({ ...opts, sweep });
     if (!result.complete) log(`Start-up cleanup incomplete: ${result.left.length} upload(s) not deleted yet; retrying next start.`);
   } catch (e) {
     // Only a checked code goes to the log; upstream text could carry anything.
@@ -533,8 +534,8 @@ if (require.main === module) {
   }
   let cfg;
   try { cfg = configFromEnv(process.env); } catch (e) { console.error(e.message); process.exit(1); }
-  const stateFile = process.env.IRIS5_STATE || path.join(os.tmpdir(), 'iris5-helper-state.json');
-  startHelper({ key: cfg.key, port, stateFile, ...(process.env.IRIS5_LOG && { onRequest: fileLog(process.env.IRIS5_LOG) }) })
+  const stateFile = process.env.IRIS5_STATE || path.join(os.tmpdir(), 'eyes-up-helper-state.json');
+  startHelper({ key: cfg.key, port, stateFile, sweep: process.env.IRIS5_SWEEP === 'all', ...(process.env.IRIS5_LOG && { onRequest: fileLog(process.env.IRIS5_LOG) }) })
     .then((h) => console.log(banner(cfg, h.port)))
     // Upstream errors never reach here (start-up cleanup logs only codes); these are lock and listen errors.
     .catch((e) => { console.error(e.message || 'The helper could not start.'); process.exit(1); });

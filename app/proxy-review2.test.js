@@ -34,7 +34,7 @@ test('R1 start-up never prints what the API sent back, even if it echoes the key
   const lines = [];
   let h;
   try {
-    h = await P.startHelper({ base: fake.base, key: KEY, root: __dirname, stateFile: tmpState(), port: 0, lockPort: await freePort(), log: (s) => lines.push(s), ...fast });
+    h = await P.startHelper({ base: fake.base, key: KEY, root: __dirname, stateFile: tmpState(), port: 0, lockPort: await freePort(), log: (s) => lines.push(s), sweep: true, ...fast });
     assert.ok(lines.length > 0);
     assert.ok(lines.every((l) => !l.includes(KEY)), lines.join('\n'));
     assert.ok(lines.some((l) => /cleanup incomplete/i.test(l)));
@@ -81,13 +81,35 @@ test('R2 a connection left open on the lock port cannot keep the helper from clo
   } finally { stray?.destroy(); await (closing ?? h?.close()); await fake.close(); }
 });
 
-test('R2 start-up cleans up before it takes any request', async () => {
+test('R2 a start-up asked to sweep cleans up before it takes any request', async () => {
   const fake = await Fake.start({ key: KEY });
   fake.files.set('file_old1', { id: 'file_old1', object: 'file', bytes: 1, status: 'ready', purpose: 'input', created_at: 1 });
   let h;
   try {
-    h = await P.startHelper({ base: fake.base, key: KEY, root: __dirname, stateFile: tmpState(), port: 0, lockPort: await freePort(), log() {}, ...fast });
+    h = await P.startHelper({ base: fake.base, key: KEY, root: __dirname, stateFile: tmpState(), port: 0, lockPort: await freePort(), log() {}, sweep: true, ...fast });
     assert.equal(fake.files.size, 0);
+    assert.equal(h.cleanup.complete, true);
+  } finally { await h?.close(); await fake.close(); }
+});
+
+test('start-up leaves other uploads under the key alone and still retries its own', async () => {
+  const stateFile = tmpState();
+  const broken = await Fake.start({ key: KEY, script: { 'DELETE /v1/files/:id': () => err(503, 'unavailable') } });
+  await P.translate({ base: broken.base, key: KEY, bytes: VIDEO, lessonId: LESSON, stateFile, ...fast });
+  const mine = state(stateFile).pending.map((p) => p.id);
+  const kept = [...broken.files.values()];
+  await broken.close();
+  assert.equal(mine.length, 1);
+  // Same address, same key, deletes working again, plus a file some other project uploaded with this key.
+  const fake = await Fake.start({ key: KEY, port: Number(new URL(broken.base).port) });
+  for (const f of kept) fake.files.set(f.id, f);
+  fake.files.set('file_theirs1', { id: 'file_theirs1', object: 'file', bytes: 1, status: 'ready', purpose: 'input', created_at: 1 });
+  let h;
+  try {
+    h = await P.startHelper({ base: fake.base, key: KEY, root: __dirname, stateFile, port: 0, lockPort: await freePort(), log() {}, ...fast });
+    assert.deepEqual([...fake.files.keys()], ['file_theirs1']);
+    assert.ok(!fake.calls.some((c) => c.method === 'GET' && c.path === '/v1/files'));
+    assert.deepEqual(state(stateFile).pending, []);
     assert.equal(h.cleanup.complete, true);
   } finally { await h?.close(); await fake.close(); }
 });
@@ -160,7 +182,7 @@ test('R4 the sweep writes each upload down before deleting it, and reports what 
     const fake = await Fake.start({ key: KEY, script: { 'DELETE /v1/files/:id': del } });
     try {
       fake.files.set('file_lost1', { id: 'file_lost1', object: 'file', bytes: 1, status: 'ready', purpose: 'input', created_at: 1 });
-      const r = await P.cleanup({ base: fake.base, key: KEY, stateFile, ...fast });
+      const r = await P.cleanup({ base: fake.base, key: KEY, stateFile, sweep: true, ...fast });
       assert.equal(r.complete, false);
       assert.deepEqual(r.left.map((p) => p.id), ['file_lost1']);
       assert.deepEqual(state(stateFile).pending.map((p) => p.id), ['file_lost1']);
@@ -173,7 +195,7 @@ test('R4 the sweep goes through every page', async () => {
   const fake = await Fake.start({ key: KEY });
   try {
     for (let i = 0; i < 2101; i++) fake.files.set(`file_many${i}`, { id: `file_many${i}`, object: 'file', bytes: 1, status: 'ready', purpose: 'input', created_at: 1 });
-    const r = await P.cleanup({ base: fake.base, key: KEY, stateFile, ...fast, deleteWaitMs: 0 });
+    const r = await P.cleanup({ base: fake.base, key: KEY, stateFile, sweep: true, ...fast, deleteWaitMs: 0 });
     assert.equal(r.complete, true);
     assert.equal(fake.files.size, 0);
   } finally { await fake.close(); }
@@ -204,7 +226,7 @@ test('R5 uploads written down under one key are left alone by another key', asyn
     // Same address, new key: its 404s say nothing about the old key's uploads.
     const same = await Fake.start({ key: KEY, port: Number(new URL(old.base).port) });
     try {
-      await P.cleanup({ base: same.base, key: KEY, stateFile, ...fast });
+      await P.cleanup({ base: same.base, key: KEY, stateFile, sweep: true, ...fast });
       assert.equal(state(stateFile).pending.length, 1);
     } finally { await same.close(); }
   } finally { await fake.close(); }
