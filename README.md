@@ -2,6 +2,8 @@
 
 **A Deaf student can't watch the teacher sign and write notes at the same time. Eyes Up lets them keep watching.**
 
+**[Try it in your browser](https://vigohan95.github.io/eyes-up/).** No key, no camera, no account. It opens on a 73-second signed lesson with the index `iris.5.glance` returned for it.
+
 ![The water-cycle lesson with its index: the first striped row is the 5.6 seconds where IRIS returned no captions, here being replayed at half speed](docs/eyes-up.jpg)
 
 In a signed class your eyes are the only way in. Look down to write and you miss what the teacher signs next. Eyes Up puts a timed index next to the lesson video, made by Sign-Speak IRIS 5, so you can keep watching and still find your way back:
