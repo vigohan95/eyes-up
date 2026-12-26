@@ -159,8 +159,11 @@ try {
   await send('Page.navigate', { url: hosted ? hosted.href : pathToFileURL(path.join(here, 'index.html')).href });
   await until(`!!window.DEMO_RECEIPTS?.water`);
   expect('the page opens on the lesson with the real index', await ready(await js(`window.DEMO_RECEIPTS.water.metadata.lesson_id`)), await js(`document.getElementById('lesson').selectedOptions[0]?.text`));
+  const tryLine = await js(`(() => { const t = $('try').getBoundingClientRect(); return { text: $('try').textContent, above: t.bottom <= $('player').getBoundingClientRect().top, top: Math.round(t.top) }; })()`);
+  expect('first screen says what to try, above the video, naming the gap of the lesson on screen', tryLine.text === 'Keep watching the signer. Press M when you miss something. Try the striped 5.6-second gap, then press S to replay it slowly.' && tryLine.above && tryLine.top >= 0, tryLine);
   await chooseLesson('demo-weather');
   expect('weather video loads', await ready('demo-weather'), true);
+  expect('the line above the video follows the lesson', /Try the striped 5\.2-second gap/.test(await js(`$('try').textContent`)), await js(`$('try').textContent`));
   let s = await state();
   expect('weather gaps', s.gaps.join(',') === '9-11.6,15.8-21,31.5-34', s.gaps);
   expect('weather duration from real player', near(s.duration, 40, 0.2), s.duration);
@@ -725,6 +728,7 @@ try {
   await key('s');
   expect('with shortcuts switched off the keys do nothing and the key labels go', await js(`document.querySelectorAll('#notes li').length === 2 && $('player').playbackRate === 1 && $('player').paused && [...document.querySelectorAll('button kbd')].every((k) => k.hidden)`), await js(`$('keys').checked`));
   expect('with shortcuts switched off a screen reader is not told about M and S', await js(`!$('confused').hasAttribute('aria-keyshortcuts') && !$('slow').hasAttribute('aria-keyshortcuts')`), await js(`[$('confused').getAttribute('aria-keyshortcuts'), $('slow').getAttribute('aria-keyshortcuts')]`));
+  expect('with shortcuts switched off the line above the video names the buttons, not the keys', await js(`!/Press M|press S/.test($('try').textContent) && /I didn't get this/.test($('try').textContent) && /Replay slowly/.test($('try').textContent)`), await js(`$('try').textContent`));
   // A mouse click on the box leaves focus on it; the keys have to work straight after.
   await js(`$('keys').focus(); $('keys').click()`);
   await seekTo(36.5);

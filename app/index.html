@@ -37,6 +37,7 @@
   .statusline { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 2px 0; }
   #status { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; margin: 0; padding: 4px 8px; background: #f1f3f4; border-radius: 4px; }
   #index-save { white-space: nowrap; }
+  #try { margin: 2px 0 10px; font-weight: 600; color: #143652; }
   #status.warn { background: #fde7e7; color: #8c1d18; }
   .privacy, #record-hint { color: #555; font-size: 14px; margin: 2px 0 3px; }
   ol { list-style: none; padding: 0; margin: 0; }
@@ -101,6 +102,7 @@
     <p id="status" role="status"></p>
     <a id="index-save" hidden>Save this index (.json)</a>
   </div>
+  <p id="try"></p>
   <video id="player" aria-label="Original lesson" controls playsinline></video>
   <video id="camera" aria-label="Camera preview" hidden autoplay muted playsinline></video>
   <video id="question-player" aria-label="Recorded question" hidden controls playsinline></video>
@@ -226,7 +228,16 @@
 
   let following = null;
 
+  // The first thing to try, said once above the video. It names this lesson's own first long gap, or none if it has none.
+  function renderTry() {
+    const keys = $('keys').checked;
+    const gap = lib.get(current).timeline.find((r) => r.kind === 'gap' && Math.round(r.length * 10) >= SHORT_GAP * 10);
+    $('try').textContent = `Keep watching the signer. ${keys ? 'Press M' : "Click “I didn't get this”"} when you miss something.`
+      + (gap ? ` Try the striped ${gap.length.toFixed(1)}-second gap, then ${keys ? 'press S' : 'click “Replay slowly”'} to replay it slowly.` : '');
+  }
+
   function renderTimeline() {
+    renderTry();
     // New rows (another lesson, a new index, a video that failed): a stretch taken from the old ones means nothing now.
     endSlow();
     lastJump = null;
@@ -433,6 +444,7 @@
     $(id).click();
   });
   $('keys').addEventListener('change', (e) => {
+    renderTry();
     for (const [id, k] of [['confused', 'M'], ['slow', 'S']]) {
       $(id).querySelector('kbd').hidden = !e.target.checked;
       // A screen reader would still announce keys that no longer do anything.
